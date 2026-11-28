@@ -56,16 +56,28 @@
     }
   </style>
 
-  <script defer src="https://search-ops-beacon.aria-24d.workers.dev/analytics/v2.js" data-site="fintechadinfra.com"></script>
+  <script defer src="https://search-ops-beacon.aria-24d.workers.dev/analytics/v3.js" data-site="fintechadinfra.com"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", function() {
-      document.addEventListener("click", function(e) {
-        var target = e.target && e.target.closest ? e.target.closest("a[href*=\"wa.me\"]") : null;
-        if (target && window.searchOps && typeof window.searchOps.track === "function") {
-          window.searchOps.track("whatsapp_click");
-        }
-      });
-    });
+  document.addEventListener("click", function (event) {
+    if (event.button !== 0 || event.defaultPrevented) return;
+    var link = event.target && event.target.closest && event.target.closest("a[href]");
+    if (!link) return;
+    try {
+      var original = link.getAttribute("data-whatsapp-original") || link.href;
+      var url = new URL(original);
+      if (url.hostname !== "wa.me") return;
+      link.href = original;
+      var ref = window.searchOps?.track("whatsapp_click", { leadRef: true });
+      if (typeof ref !== "string" || !/^[0-9A-HJKMNP-TV-Z]{6}$/.test(ref)) return;
+      var text = (url.searchParams.get("text") || "") + " (ref " + ref + ")";
+      link.setAttribute("data-whatsapp-original", original);
+      // encodeURIComponent like the main site's whatsappUrl: URL.toString() would
+      // form-encode spaces as "+", which some WhatsApp clients show literally.
+      link.href = url.origin + url.pathname + "?text=" + encodeURIComponent(text);
+    } catch {
+      // Missing or failed analytics must never block the WhatsApp handoff.
+    }
+  }, true);
   </script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
