@@ -99,6 +99,12 @@ function changedUrls(baseRef, allUrls) {
     let path = new URL(url).pathname.replace(/^\//, '');
     if (path === '' || path.endsWith('/')) path += 'index.html';
     bySuffix.set(path, url);
+    // Sitemaps list pretty URLs (/calculator); Pages serves them from
+    // calculator.html or calculator/index.html, which is what git diff reports.
+    if (!/\.[a-z0-9]+$/i.test(path)) {
+      bySuffix.set(`${path}.html`, url);
+      bySuffix.set(`${path}/index.html`, url);
+    }
   }
   const matched = new Set();
   for (const file of changedFiles) {
